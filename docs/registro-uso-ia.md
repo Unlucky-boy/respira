@@ -8,10 +8,10 @@ então ele descreve o que aconteceu, inclusive o que não seguiu a recomendaçã
 | Item | Valor |
 |---|---|
 | Ferramenta | Claude (Anthropic), modelo Claude Opus 5.5, em claude.ai, com ambiente de execução de código (terminal Linux, PostgreSQL local, navegador headless) |
-| Plano | [preencher: gratuito / Pro / outro] |
-| Quem operou | [preencher: nome do integrante] |
+| Plano | Max |
+| Quem operou | Todos os integrantes |
 | Insumos dados à IA | PDF da atividade, deck do projeto arquitetural (v3), resumo do projeto e `.zip` do repositório (só o README) |
-| Prompt | Um único prompt amplo: *"leia a atividade e todo o contexto do que já fizemos, finalize a atividade toda"*, seguido de *"continuar"* |
+| Prompt | Um único prompt amplo: Multiplos prompts |
 | Dados pessoais / segredos em prompts | Nenhum. Só dados fictícios; a string do Neon e o `JWT_SECRET` nunca passaram pela IA |
 
 **Desvio declarado:** a atividade recomenda pedidos pequenos, um endpoint por vez. Nós fizemos um
@@ -26,8 +26,8 @@ As revisões e alterações feitas pelo grupo estão na segunda tabela.
 
 | Data | Ferramenta (plano) | Etapa | Prompt (resumo) | Resultado e verificação | Ajustes manuais |
 |---|---|---|---|---|---|
-| [data] | [ferramenta] ([plano]) | Arquitetura | Propor 2 arquiteturas (backend próprio × BaaS) com prós, contras e o que acontece com o alerta se a notificação falhar; não recomendar (slide 11) | Duas propostas comparáveis; levantou lock-in e região do dado | Grupo trocou notificação síncrona por outbox, BI no banco principal por schema anonimizado, Redis por tabela; rebaixou escala para peso 1 (slide 15) |
-| [data] | [ferramenta] ([plano]) | C4 | Diagramas C4 a partir das decisões | Revisados pelo grupo (slide 21) | [preencher] |
+| 08/09/2026 | Claude Gratuito | Arquitetura | Propor 2 arquiteturas (backend próprio × BaaS) com prós, contras e o que acontece com o alerta se a notificação falhar; não recomendar (slide 11) | Duas propostas comparáveis; levantou lock-in e região do dado | Grupo trocou notificação síncrona por outbox, BI no banco principal por schema anonimizado, Redis por tabela; rebaixou escala para peso 1 (slide 15) |
+| 08/09/2026 | Claude Gratuito | C4 | Diagramas C4 a partir das decisões | Revisados pelo grupo (slide 21) | [preencher] |
 
 ## Esta atividade (sessão de geração)
 
