@@ -48,9 +48,9 @@ O processo completo (elicitação, análise, documentação e validação) está
 
 | | URL |
 |---|---|
-| Frontend (Vercel) | [preencher após o deploy] |
-| API (Render) · health | [preencher]/health |
-| Página de status | [URL da Vercel]/status → "API OK · Banco OK" |
+| Frontend (Vercel) | [respira-sage.vercel.app](https://respira-sage.vercel.app) |
+| API (Render) · health | [respira-api-xoks.onrender.com/health](https://respira-api-xoks.onrender.com/health) |
+| Página de status | [respira-sage.vercel.app/status](https://respira-sage.vercel.app/status) → "API OK · Banco OK" |
 
 > ⏱️ **O backend gratuito do Render hiberna** após ~15 min sem acesso. O primeiro acesso depois disso levou **[medir] segundos** no nosso teste. O frontend avisa o usuário quando a resposta demora.
 
@@ -121,4 +121,4 @@ Este projeto foi desenvolvido com apoio de IA, declarado em [docs/registro-uso-i
 
 ## Licença
 
-Projeto acadêmico. [Definir; sugestão: MIT.]
+Projeto acadêmico.
