@@ -1,0 +1,21 @@
+flowchart TB
+  est["<b>Estudante</b><br/>[pessoa]<br/>Responde escalas e recebe orientação"]
+  psi["<b>Equipe de psicologia</b><br/>[pessoa]<br/>Prioriza casos e trata alertas"]
+  ges["<b>Gestão acadêmica</b><br/>[pessoa]<br/>Consulta indicadores agregados"]
+  adm["<b>Administrador técnico</b><br/>[pessoa]<br/>Configura escalas e regras"]
+  resp["<b>Respira</b><br/>[sistema de software]<br/>Triagem e encaminhamento de saúde mental<br/>— não diagnóstico"]
+  idp["<b>IdP institucional</b><br/>[sistema externo]<br/>SSO da universidade"]
+  notif["<b>Serviço de notificação</b><br/>[sistema externo]<br/>E-mail / SMS"]
+  est -- "Consente, responde e vê resultado [HTTPS]" --> resp
+  psi -- "Consulta fila, registra contato [HTTPS]" --> resp
+  ges -- "Consulta indicadores anônimos [HTTPS]" --> resp
+  adm -- "Versiona escalas e regras [HTTPS]" --> resp
+  resp -- "Autentica usuários [OIDC]" --> idp
+  resp -- "Envia alertas de crise [SMTP/API]" --> notif
+  notif -. "Avisa a equipe" .-> psi
+  classDef pessoa fill:#3a3833,color:#f0ebe1,stroke:#3a3833
+  classDef foco fill:#f0ebe1,color:#2d2b27,stroke:#2d2b27,stroke-width:2px
+  classDef externo fill:#d9d2c3,color:#2d2b27,stroke:#6b675e
+  class est,psi,ges,adm pessoa
+  class resp foco
+  class idp,notif externo

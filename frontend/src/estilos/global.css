@@ -1,0 +1,415 @@
+/* Identidade do projeto arquitetural (wabi-sabi): papel, tinta e âmbar só para crise. */
+:root {
+  --papel: #f0ebe1;
+  --papel-fundo: #e8e1d4;
+  --tinta: #2d2b27;
+  --pedra: #6b675e;
+  --linha: #d3cbbb;
+  --ambar: #c07a12;
+  --ambar-tinta: #8a5208;
+  --ambar-fundo: #f4e4c6;
+  --foco: #2d2b27;
+  --serif: 'Noto Serif', Georgia, 'Times New Roman', serif;
+  --sans: 'Lato', 'Segoe UI', system-ui, sans-serif;
+  --medida: 36rem;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papel: #1d1c19;
+    --papel-fundo: #26241f;
+    --tinta: #ece6da;
+    --pedra: #a8a296;
+    --linha: #3d3a34;
+    --ambar: #d99a3a;
+    --ambar-tinta: #ecb867;
+    --ambar-fundo: #3b2e18;
+    --foco: #ece6da;
+    color-scheme: dark;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 106.25%;
+}
+
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 400 1rem/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0 0 0.6em;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 2.6rem);
+  letter-spacing: -0.01em;
+}
+h2 {
+  font-size: 1.5rem;
+}
+h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+p {
+  margin: 0 0 1em;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.pagina {
+  max-width: var(--medida);
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+.pagina-larga {
+  max-width: 52rem;
+}
+.apoio {
+  color: var(--pedra);
+}
+.pequeno {
+  font-size: 0.875rem;
+}
+
+/* Cabeçalho */
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.1rem 1.25rem;
+}
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font: 400 1.35rem var(--serif);
+  text-decoration: none;
+}
+.navegacao {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  font-size: 0.95rem;
+}
+.navegacao a[aria-current='page'] {
+  text-decoration-thickness: 2px;
+}
+
+.rodape {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 2rem;
+  border-top: 1px solid var(--linha);
+  color: var(--pedra);
+  font-size: 0.875rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
+/* Botões */
+.botao {
+  font: 700 1rem var(--sans);
+  cursor: pointer;
+  border-radius: 999px;
+  padding: 0.75rem 1.5rem;
+  border: 1.5px solid var(--tinta);
+  background: var(--tinta);
+  color: var(--papel);
+  min-height: 44px;
+}
+.botao:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.botao-secundario {
+  background: transparent;
+  color: var(--tinta);
+}
+.botao-texto {
+  background: none;
+  border: none;
+  padding: 0.5rem 0;
+  color: var(--tinta);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1.75rem;
+}
+
+/* Ensō: o círculo que se fecha conforme as respostas */
+.enso-trilho {
+  stroke: var(--linha);
+}
+.enso-traco {
+  stroke: var(--tinta);
+  transition: stroke-dashoffset 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.enso-desenhando .enso-traco {
+  animation: desenhar 2.4s ease-in-out infinite;
+}
+@keyframes desenhar {
+  0% {
+    stroke-dashoffset: var(--comprimento);
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enso-traco {
+    transition: none;
+  }
+  .enso-desenhando .enso-traco {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Triagem: uma pergunta por vez */
+.triagem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+.triagem-contador {
+  font: 400 0.95rem var(--sans);
+  color: var(--pedra);
+  text-align: center;
+  margin-top: 0.4rem;
+}
+.instrucao {
+  font-size: 0.95rem;
+  color: var(--pedra);
+  margin-bottom: 1.25rem;
+}
+.pergunta {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+.pergunta legend {
+  font: 400 1.45rem/1.35 var(--serif);
+  margin-bottom: 1.25rem;
+  padding: 0;
+}
+.opcao {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid var(--linha);
+  border-radius: 0.75rem;
+  cursor: pointer;
+  min-height: 48px;
+}
+.opcao:has(input:checked) {
+  border-color: var(--tinta);
+  background: var(--papel-fundo);
+}
+.opcao input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--tinta);
+  margin: 0;
+}
+@media (max-width: 34rem) {
+  .triagem {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  .triagem-progresso {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .triagem-contador {
+    margin: 0;
+  }
+}
+
+/* Resultado e listas */
+.bloco {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--linha);
+}
+.bloco:last-child {
+  border-bottom: 1px solid var(--linha);
+}
+.faixa {
+  font: 400 1.25rem var(--serif);
+}
+.escore {
+  color: var(--pedra);
+  font-size: 0.95rem;
+}
+.aviso {
+  font-size: 0.95rem;
+  color: var(--pedra);
+  border-left: 2px solid var(--linha);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+}
+
+/* Crise: o único lugar onde o âmbar aparece */
+.crise {
+  border-left: 4px solid var(--ambar);
+  background: var(--ambar-fundo);
+  padding: 1.25rem 1.25rem 1rem;
+  border-radius: 0 0.75rem 0.75rem 0;
+  margin: 1.5rem 0;
+}
+.crise h2,
+.crise h3,
+.crise .rotulo-crise {
+  color: var(--ambar-tinta);
+}
+.telefones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.telefone {
+  font: 700 1.1rem var(--sans);
+  padding: 0.6rem 1.1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--ambar-tinta);
+  color: var(--ambar-tinta);
+  text-decoration: none;
+}
+
+/* Fila da psicologia */
+.caso {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--linha);
+}
+.caso-crise {
+  border-top: none;
+  border-left: 4px solid var(--ambar);
+  background: var(--ambar-fundo);
+  padding: 1.25rem;
+  border-radius: 0 0.75rem 0.75rem 0;
+  margin-bottom: 0.75rem;
+}
+.caso-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.rotulo-crise {
+  font-weight: 700;
+}
+.resultados-caso {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+  font-size: 0.95rem;
+}
+.campo {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+.campo textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--papel);
+  border: 1px solid var(--pedra);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  min-height: 5.5rem;
+}
+
+/* Escolha de pessoa fictícia no login */
+.pessoas {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 2rem;
+}
+.pessoa {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--linha);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 48px;
+}
+.pessoa:hover .pessoa-nome {
+  text-decoration: underline;
+}
+.pessoa-nome {
+  font-weight: 700;
+}
+
+.estado {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 2rem 0;
+}
+.erro {
+  border-left: 3px solid var(--tinta);
+  padding-left: 1rem;
+}
+.status-linha {
+  font: 400 clamp(1.8rem, 6vw, 2.6rem) var(--serif);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

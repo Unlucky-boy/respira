@@ -1,0 +1,391 @@
+openapi: 3.0.3
+info:
+  title: Respira API
+  version: 1.0.0
+  description: |
+    API do Respira — triagem e encaminhamento de saúde mental universitária.
+    **Não faz diagnóstico.** Todas as rotas exigem `Authorization: Bearer <token>`,
+    exceto as marcadas com `security: []`.
+    Erros seguem sempre o formato `Erro` ({ erro, mensagem, detalhes? }).
+    Este arquivo é verificado por teste: toda rota implementada precisa constar aqui
+    (backend/test/integracao/plataforma.spec.ts).
+servers:
+  - url: https://respira-api.onrender.com
+    description: Render (troque pela URL real do grupo)
+  - url: http://localhost:3000
+    description: Local
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      summary: Esqueleto ambulante — API responde e executa SELECT 1 no banco
+      security: []
+      responses:
+        '200':
+          description: API e banco OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatusDeSaude' }
+        '503':
+          description: API no ar, banco indisponível
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StatusDeSaude' }
+  /auth/usuarios-demo:
+    get:
+      summary: Lista usuários fictícios para o login de demonstração (ADR-004)
+      security: []
+      responses:
+        '200':
+          description: Usuários fictícios
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Usuario' } }
+        '404': { $ref: '#/components/responses/Erro' }
+  /auth/login-demo:
+    post:
+      summary: US-01 (simplificada) — entra como um usuário fictício e recebe um JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idInstitucional]
+              properties:
+                idInstitucional: { type: string, maxLength: 40, example: '2026100005' }
+      responses:
+        '200':
+          description: Sessão criada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/Erro' }
+        '401': { $ref: '#/components/responses/Erro' }
+        '404': { $ref: '#/components/responses/Erro' }
+  /auth/eu:
+    get:
+      summary: Perfil do usuário autenticado
+      responses:
+        '200':
+          description: Perfil
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/Erro' }
+  /consentimentos/termo:
+    get:
+      summary: US-02 — texto e versão do termo vigente
+      security: []
+      responses:
+        '200':
+          description: Termo vigente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versao: { type: string, example: '2026.1' }
+                  titulo: { type: string }
+                  paragrafos: { type: array, items: { type: string } }
+  /consentimentos/meu:
+    get:
+      summary: US-02 — situação do consentimento do estudante (papel ESTUDANTE)
+      responses:
+        '200':
+          description: Situação
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ativo: { type: boolean }
+                  versaoVigente: { type: string }
+                  consentimento:
+                    nullable: true
+                    allOf: [{ $ref: '#/components/schemas/Consentimento' }]
+        '401': { $ref: '#/components/responses/Erro' }
+        '403': { $ref: '#/components/responses/Erro' }
+  /consentimentos:
+    post:
+      summary: US-02 — aceita o termo vigente (papel ESTUDANTE)
+      description: Recusar não chama a API — sem aceite nada é coletado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versaoTermo]
+              properties:
+                versaoTermo: { type: string, example: '2026.1' }
+      responses:
+        '201':
+          description: Consentimento registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consentimento' }
+        '400': { $ref: '#/components/responses/Erro' }
+        '403': { $ref: '#/components/responses/Erro' }
+        '409':
+          description: TERMO_DESATUALIZADO ou CONSENTIMENTO_JA_ATIVO
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+  /consentimentos/revogacao:
+    post:
+      summary: US-08 — revoga o consentimento ativo; novas coletas ficam bloqueadas
+      responses:
+        '200':
+          description: Consentimento revogado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consentimento' }
+        '403':
+          description: CONSENTIMENTO_AUSENTE (nada a revogar) ou perfil sem acesso
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+  /triagens/escalas:
+    get:
+      summary: US-03 — escalas vigentes (itens, opções, faixas) para montar o formulário
+      responses:
+        '200':
+          description: PHQ-9 e GAD-7 vigentes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Escala' } }
+        '401': { $ref: '#/components/responses/Erro' }
+        '403': { $ref: '#/components/responses/Erro' }
+  /triagens:
+    post:
+      summary: US-03, US-04 e US-05 — envia as respostas e recebe resultado e próximo passo
+      description: |
+        Numa única transação: confere consentimento ativo, classifica pela versão vigente,
+        grava resposta e resultado, encaminha para a fila conforme a faixa e, se o item 9
+        do PHQ-9 for >= 1, grava o alerta de crise e a mensagem na outbox (ADR-002).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [respostas]
+              properties:
+                respostas:
+                  type: array
+                  items:
+                    type: object
+                    required: [escala, itens]
+                    properties:
+                      escala: { type: string, enum: ['PHQ-9', 'GAD-7'] }
+                      itens: { type: array, items: { type: integer, minimum: 0, maximum: 3 } }
+            example:
+              respostas:
+                - { escala: 'PHQ-9', itens: [1, 1, 0, 1, 0, 0, 1, 0, 0] }
+                - { escala: 'GAD-7', itens: [1, 0, 1, 0, 0, 1, 0] }
+      responses:
+        '201':
+          description: Triagem registrada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ResultadoDaTriagem' }
+        '400':
+          description: ENTRADA_INVALIDA — formato inválido (ex. valor > 3, campo extra)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+        '401': { $ref: '#/components/responses/Erro' }
+        '403':
+          description: CONSENTIMENTO_AUSENTE — nada foi gravado — ou perfil sem acesso
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+        '422':
+          description: RESPOSTA_INVALIDA — itens não batem com a escala, ou escala faltando
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+  /triagens/minhas:
+    get:
+      summary: Histórico das últimas 10 triagens do estudante
+      responses:
+        '200':
+          description: Histórico
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sessaoId: { type: string, format: uuid }
+                    enviadaEm: { type: string, format: date-time }
+                    proximoPasso: { $ref: '#/components/schemas/TipoDeProximoPasso' }
+                    resultados: { type: array, items: { $ref: '#/components/schemas/ResultadoResumido' } }
+        '401': { $ref: '#/components/responses/Erro' }
+        '403': { $ref: '#/components/responses/Erro' }
+  /encaminhamentos/fila:
+    get:
+      summary: US-06 — fila por severidade (papel PSICOLOGIA). Crise sempre no topo. Acesso auditado.
+      responses:
+        '200':
+          description: Casos com status NA_FILA, por prioridade desc e chegada asc
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CasoNaFila' } }
+        '401': { $ref: '#/components/responses/Erro' }
+        '403': { $ref: '#/components/responses/Erro' }
+  /encaminhamentos/{id}/contato:
+    post:
+      summary: US-05/US-06 — registra o contato feito; fecha o alerta com horário e responsável
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [observacao]
+              properties:
+                observacao: { type: string, minLength: 3, maxLength: 1000 }
+      responses:
+        '200':
+          description: Contato registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  encaminhamentoId: { type: string, format: uuid }
+                  status: { type: string, enum: [CONTATO_REALIZADO] }
+        '400': { $ref: '#/components/responses/Erro' }
+        '401': { $ref: '#/components/responses/Erro' }
+        '403': { $ref: '#/components/responses/Erro' }
+        '404': { $ref: '#/components/responses/Erro' }
+        '409':
+          description: TRANSICAO_INVALIDA — contato já registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Erro' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Erro:
+      description: Erro no formato padrão
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Erro' }
+  schemas:
+    Erro:
+      type: object
+      required: [erro, mensagem]
+      properties:
+        erro:
+          type: string
+          description: Código estável
+          enum: [ENTRADA_INVALIDA, NAO_AUTENTICADO, ACESSO_NEGADO, NAO_ENCONTRADO, CREDENCIAL_INVALIDA,
+                 LOGIN_DEMO_DESABILITADO, CONSENTIMENTO_AUSENTE, CONSENTIMENTO_JA_ATIVO,
+                 TERMO_DESATUALIZADO, RESPOSTA_INVALIDA, TRANSICAO_INVALIDA, ERRO_INTERNO]
+        mensagem: { type: string, description: Texto pronto para exibir ao usuário }
+        detalhes: { description: Detalhes de validação (só em ENTRADA_INVALIDA) }
+    StatusDeSaude:
+      type: object
+      properties:
+        api: { type: string, enum: [ok] }
+        banco: { type: string, enum: [ok, indisponivel] }
+        verificadoEm: { type: string, format: date-time }
+    Usuario:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        idInstitucional: { type: string }
+        nome: { type: string }
+        email: { type: string }
+        papel: { type: string, enum: [ESTUDANTE, PSICOLOGIA] }
+        curso: { type: string, nullable: true }
+        periodo: { type: integer, nullable: true }
+    Consentimento:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        versaoTermo: { type: string }
+        aceitoEm: { type: string, format: date-time }
+        revogadoEm: { type: string, format: date-time, nullable: true }
+    Escala:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        codigo: { type: string, enum: ['PHQ-9', 'GAD-7'] }
+        versao: { type: integer }
+        nome: { type: string }
+        instrucao: { type: string }
+        itens: { type: array, items: { type: string } }
+        opcoes:
+          type: array
+          items: { type: object, properties: { valor: { type: integer }, rotulo: { type: string } } }
+        faixas: { type: array, items: { type: object } }
+        itemRisco: { type: integer, nullable: true }
+        limiarRisco: { type: integer, nullable: true }
+    TipoDeProximoPasso:
+      type: string
+      enum: [CRISE, FILA_DE_ATENDIMENTO, AUTOCUIDADO]
+    ResultadoResumido:
+      type: object
+      properties:
+        escala: { type: string }
+        escore: { type: integer }
+        faixa: { type: string }
+        rotulo: { type: string }
+    ResultadoDaTriagem:
+      type: object
+      properties:
+        sessaoId: { type: string, format: uuid }
+        enviadaEm: { type: string, format: date-time }
+        resultados:
+          type: array
+          items:
+            type: object
+            properties:
+              codigo: { type: string }
+              versaoEscala: { type: integer }
+              escore: { type: integer }
+              faixa: { type: string, example: MODERADO }
+              rotulo: { type: string, example: Moderado }
+              mensagem: { type: string }
+        proximoPasso:
+          type: object
+          properties:
+            tipo: { $ref: '#/components/schemas/TipoDeProximoPasso' }
+            mensagem: { type: string }
+        aviso: { type: string, description: Aviso de não diagnóstico (sempre presente) }
+    CasoNaFila:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        prioridade: { type: integer, description: '100 = crise; 80/60/40 pelo maior nível' }
+        criadoEm: { type: string, format: date-time }
+        estudante:
+          type: object
+          properties:
+            nome: { type: string }
+            email: { type: string }
+            curso: { type: string }
+            periodo: { type: integer, nullable: true }
+        resultados: { type: array, items: { $ref: '#/components/schemas/ResultadoResumido' } }
+        alerta:
+          type: object
+          nullable: true
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [ABERTO, NOTIFICADO, CONTATO_REGISTRADO] }
+            criadoEm: { type: string, format: date-time }
+            notificadoEm: { type: string, format: date-time, nullable: true }

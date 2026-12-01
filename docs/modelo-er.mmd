@@ -1,0 +1,97 @@
+erDiagram
+  usuario ||--o{ consentimento : "aceita"
+  usuario ||--o{ sessao_triagem : "envia"
+  sessao_triagem ||--|{ resposta : "contém"
+  escala ||--o{ resposta : "aplicada em"
+  resposta ||--|| resultado : "gera"
+  sessao_triagem ||--o| encaminhamento : "pode gerar"
+  sessao_triagem ||--o| alerta_crise : "pode gerar"
+  usuario ||--o{ encaminhamento : "profissional registra contato"
+  usuario ||--o{ alerta_crise : "profissional fecha"
+  usuario ||--o{ audit_log : "ator"
+  usuario {
+    uuid id PK
+    varchar id_institucional UK
+    varchar nome
+    varchar email UK
+    varchar papel "ESTUDANTE | PSICOLOGIA"
+    varchar curso "obrigatório p/ estudante"
+    smallint periodo
+    varchar registro_crp "obrigatório p/ psicologia"
+  }
+  consentimento {
+    uuid id PK
+    uuid usuario_id FK
+    varchar versao_termo
+    timestamptz aceito_em
+    timestamptz revogado_em "NULL = ativo; 1 ativo por usuário"
+  }
+  escala {
+    uuid id PK
+    varchar codigo "PHQ-9 | GAD-7"
+    smallint versao "UK(codigo, versao)"
+    jsonb itens
+    jsonb opcoes
+    jsonb faixas "min, max, faixa, nível, encaminhar, mensagem"
+    smallint item_risco
+    smallint limiar_risco
+    boolean vigente "1 vigente por código"
+  }
+  sessao_triagem {
+    uuid id PK
+    uuid usuario_id FK
+    timestamptz enviada_em
+  }
+  resposta {
+    uuid id PK
+    uuid sessao_id FK
+    uuid escala_id FK
+    smallint_array itens "0..3"
+  }
+  resultado {
+    uuid id PK
+    uuid resposta_id FK "UK"
+    smallint escore
+    varchar faixa
+    varchar rotulo
+    smallint nivel
+    smallint versao_escala
+    text mensagem_proximo_passo
+  }
+  encaminhamento {
+    uuid id PK
+    uuid sessao_id FK "UK"
+    smallint prioridade "1..100; crise = 100"
+    varchar status "NA_FILA | CONTATO_REALIZADO"
+    timestamptz criado_em
+    timestamptz contato_em
+    uuid profissional_id FK
+    text observacao_contato
+  }
+  alerta_crise {
+    uuid id PK
+    uuid sessao_id FK "UK"
+    varchar status "ABERTO | NOTIFICADO | CONTATO_REGISTRADO"
+    timestamptz criado_em
+    timestamptz notificado_em
+    timestamptz contato_registrado_em
+    uuid contato_registrado_por FK
+  }
+  outbox {
+    bigserial id PK
+    varchar tipo
+    jsonb payload "só alertaId e sessaoId"
+    integer tentativas
+    timestamptz proxima_tentativa_em
+    timestamptz enviado_em
+    text ultimo_erro
+  }
+  audit_log {
+    bigserial id PK
+    timestamptz ocorrido_em
+    uuid ator_id FK
+    varchar acao
+    varchar entidade
+    varchar entidade_id
+    jsonb detalhes
+  }

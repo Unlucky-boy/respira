@@ -1,0 +1,27 @@
+flowchart TB
+  spa["Web App"]
+  subgraph api["API — monólito modular [container]"]
+    ctrl["<b>TriagemController</b><br/>triagem.controller.ts<br/>valida formato (DTO), delega"]
+    svc["<b>TriagemService</b><br/>triagem.service.ts<br/>orquestra e abre a transação"]
+    cons["<b>ConsentimentoService</b><br/>2. bloqueia sem consentimento ativo"]
+    clas["<b>ClassificadorDeEscala</b><br/>3. escore e faixa pela escala vigente"]
+    crp["<b>CrisePolicy</b><br/>4. item 9 ≥ limiar → crise"]
+    pp["<b>ProximoPassoPolicy</b><br/>5. prioridade (crise = 100)"]
+    enc["<b>EncaminhamentoService</b><br/>entra na fila se prioridade"]
+    cri["<b>CriseService</b><br/>alerta + OutboxRepository"]
+    aud["<b>AuditLogger</b><br/>7. trilha append-only"]
+    repo["<b>Repositórios</b><br/>único lugar com SQL"]
+  end
+  db[("PostgreSQL")]
+  spa -- "1. POST /triagens" --> ctrl --> svc
+  svc --> cons & clas & crp & pp
+  svc --> enc & cri & aud
+  cons & enc & cri & aud & svc --> repo
+  repo -- "6. resposta, resultado, encaminhamento,<br/>alerta e outbox: 1 transação" --> db
+  classDef dominio fill:#f0ebe1,stroke:#2d2b27
+  class clas,crp,pp dominio
+  classDef interno fill:#f7f3ec,stroke:#6b675e,color:#2d2b27
+  class ctrl,svc,cons,enc,aud,repo,spa,db interno
+  style api fill:#ece6da,stroke:#6b675e
+  style cri fill:#f4e4c6,stroke:#c07a12,stroke-width:2px
+  style crp fill:#f4e4c6,stroke:#c07a12,stroke-width:2px

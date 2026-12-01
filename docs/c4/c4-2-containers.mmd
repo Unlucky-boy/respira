@@ -1,0 +1,29 @@
+flowchart LR
+  est["Estudante"]:::pessoa
+  psi["Equipe de psicologia"]:::pessoa
+  ges["Gestão acadêmica"]:::pessoa
+  subgraph respira["Respira [sistema de software]"]
+    spa["<b>Web App (SPA)</b><br/>[React + TypeScript + Vite]<br/>Vercel<br/>Telas por perfil"]
+    api["<b>API — monólito modular</b><br/>[Node.js + NestJS]<br/>Render<br/>Consentimento · Triagem · Crise ·<br/>Encaminhamento · Auditoria"]
+    wk["<b>Worker da outbox</b><br/>[Node.js]<br/>embutido na API no protótipo (ADR-005)<br/>envia e reenvia com backoff"]
+    db[("<b>Banco de dados</b><br/>[PostgreSQL · Neon]<br/>schema operacional · outbox ·<br/>audit_log append-only ·<br/>schema analítico anonimizado")]
+    bi["<b>Dashboard BI</b><br/>[Metabase]<br/>fora do protótipo"]
+  end
+  idp["IdP institucional<br/>(login de demonstração<br/>no protótipo, ADR-004)"]:::externo
+  notif["Notificação<br/>e-mail / SMS<br/>(log no protótipo)"]:::externo
+  est & psi -- HTTPS --> spa
+  spa -- "REST/JSON + JWT<br/>(VITE_API_URL)" --> api
+  api -- "SQL, 1 transação" --> db
+  wk -- "lê outbox<br/>FOR UPDATE SKIP LOCKED" --> db
+  wk -- alerta --> notif
+  api -. OIDC .-> idp
+  ges --> bi
+  bi -- "só schema analítico, leitura" --> db
+  classDef pessoa fill:#3a3833,color:#f0ebe1,stroke:#3a3833
+  classDef externo fill:#d9d2c3,color:#2d2b27,stroke:#6b675e
+  style wk fill:#f4e4c6,stroke:#c07a12,stroke-width:2px
+  style bi fill:#f0ebe1,stroke:#6b675e,stroke-dasharray: 5 5
+  linkStyle 3,4,5 stroke:#c07a12,stroke-width:2.5px
+  classDef interno fill:#f7f3ec,stroke:#2d2b27,color:#2d2b27
+  class spa,api,db interno
+  style respira fill:#ece6da,stroke:#6b675e
